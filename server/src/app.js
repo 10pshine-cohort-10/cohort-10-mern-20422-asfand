@@ -1,9 +1,15 @@
 const express = require('express');
 const cors = require('cors');
+const pinoHttp = require('pino-http');
 const config = require('./config');
+const logger = require('./config/logger');
 const healthRoutes = require('./routes/health.routes');
+const { notFound, globalErrorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
+
+// request/response logging — every http call gets logged automatically
+app.use(pinoHttp({ logger, autoLogging: true }));
 
 // middleware
 app.use(cors({ origin: true, credentials: true }));
@@ -13,15 +19,14 @@ app.use(express.urlencoded({ extended: false }));
 // routes
 app.use('/api', healthRoutes);
 
-// 404 — route not found
-app.use((req, res) => {
-  res.status(404).json({ message: `Cannot ${req.method} ${req.originalUrl}` });
-});
+// error handling — order matters: 404 first, then the global handler
+app.use(notFound);
+app.use(globalErrorHandler);
 
 // start server
 const PORT = config.port;
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT} [${config.nodeEnv}]`);
+  logger.info(`Server running on port ${PORT} [${config.nodeEnv}]`);
 });
 
 module.exports = app;
