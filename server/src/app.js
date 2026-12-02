@@ -8,8 +8,36 @@ const { notFound, globalErrorHandler } = require('./middleware/errorMiddleware')
 
 const app = express();
 
-// request/response logging — every http call gets logged automatically
-app.use(pinoHttp({ logger, autoLogging: true }));
+const stripQuery = (url = '') => url.split('?')[0];
+
+// request/response logging — strip query params and exclude auth/cookie headers
+app.use(
+  pinoHttp({
+    logger,
+    autoLogging: true,
+    serializers: {
+      req(req) {
+        return {
+          id: req.id,
+          method: req.method,
+          url: stripQuery(req.originalUrl || req.url),
+          headers: {
+            host: req.headers?.host,
+            'user-agent': req.headers?.['user-agent'],
+            'content-type': req.headers?.['content-type'],
+          },
+          remoteAddress: req.remoteAddress,
+          remotePort: req.remotePort,
+        };
+      },
+      res(res) {
+        return {
+          statusCode: res.statusCode,
+        };
+      },
+    },
+  })
+);
 
 // middleware
 app.use(cors({ origin: true, credentials: true }));

@@ -1,9 +1,11 @@
 const AppError = require('./errorHandler');
 const logger = require('../config/logger');
 
+const getSafePath = (req) => (req.originalUrl || req.url || '').split('?')[0];
+
 // catch routes that don't exist
 const notFound = (req, res, next) => {
-  const err = new AppError(`Cannot ${req.method} ${req.originalUrl}`, 404);
+  const err = new AppError(`Cannot ${req.method} ${getSafePath(req)}`, 404);
   next(err);
 };
 
@@ -18,7 +20,7 @@ const globalErrorHandler = (err, req, res, next) => {
     statusCode,
     message: err.message,
     stack: err.stack,
-    path: req.originalUrl,
+    path: getSafePath(req),
     method: req.method,
   });
 
