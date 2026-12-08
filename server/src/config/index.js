@@ -10,7 +10,7 @@ const config = {
   mongoUri: process.env.MONGO_URI || 'mongodb://localhost:27017/notes-app',
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
-  logLevel: process.env.LOG_LEVEL || 'info',
+  logLevel: process.env.LOG_LEVEL,
 };
 
 // make sure critical vars are set
