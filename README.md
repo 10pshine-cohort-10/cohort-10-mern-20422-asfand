@@ -52,7 +52,7 @@ A full-stack notes management application built with the MERN stack (MongoDB, Ex
 
 ### Prerequisites
 
-- Node.js (v18 or later)
+- Node.js (v20.19.0 or later)
 - MongoDB (local or Atlas)
 - Git
 

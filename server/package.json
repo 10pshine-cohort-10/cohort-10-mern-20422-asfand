@@ -12,10 +12,14 @@
   "keywords": ["notes", "express", "mongodb", "api"],
   "author": "Asfand Yar",
   "license": "ISC",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.1",
+    "mongoose": "^9.13.3",
     "pino": "^9.5.0",
     "pino-http": "^10.3.0"
   },

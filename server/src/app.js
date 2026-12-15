@@ -3,6 +3,7 @@ const cors = require('cors');
 const pinoHttp = require('pino-http');
 const config = require('./config');
 const logger = require('./config/logger');
+const connectDB = require('./config/db');
 const healthRoutes = require('./routes/health.routes');
 const { notFound, globalErrorHandler } = require('./middleware/errorMiddleware');
 
@@ -51,10 +52,13 @@ app.use('/api', healthRoutes);
 app.use(notFound);
 app.use(globalErrorHandler);
 
-// start server
+// connect to db, then start server
 const PORT = config.port;
-app.listen(PORT, () => {
-  logger.info(`Server running on port ${PORT} [${config.nodeEnv}]`);
+
+connectDB().then(() => {
+  app.listen(PORT, () => {
+    logger.info(`Server running on port ${PORT} [${config.nodeEnv}]`);
+  });
 });
 
 module.exports = app;
