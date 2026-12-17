@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import PropTypes from 'prop-types';
 import {
   fetchCurrentUser,
@@ -12,20 +20,31 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const authEpochRef = useRef(0);
+  const probeControllerRef = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
+    probeControllerRef.current = controller;
+    const probeEpoch = authEpochRef.current;
 
     const loadUser = async () => {
       try {
         const data = await fetchCurrentUser(controller.signal);
-        setUser(data.user);
+        if (probeEpoch === authEpochRef.current && !controller.signal.aborted) {
+          setUser(data.user);
+        }
       } catch (err) {
-        if (err.name !== 'CanceledError' && err.name !== 'AbortError') {
+        if (
+          probeEpoch === authEpochRef.current &&
+          !controller.signal.aborted &&
+          err.name !== 'CanceledError' &&
+          err.name !== 'AbortError'
+        ) {
           setUser(null);
         }
       } finally {
-        if (!controller.signal.aborted) {
+        if (probeEpoch === authEpochRef.current && !controller.signal.aborted) {
           setLoading(false);
         }
       }
@@ -35,25 +54,48 @@ export function AuthProvider({ children }) {
 
     return () => {
       controller.abort();
+      if (probeControllerRef.current === controller) {
+        probeControllerRef.current = null;
+      }
     };
   }, []);
 
-  const login = useCallback(async (credentials) => {
-    const data = await loginUser(credentials);
-    setUser(data.user);
-    return data.user;
+  const invalidateMountProbe = useCallback(() => {
+    authEpochRef.current += 1;
+    if (probeControllerRef.current) {
+      probeControllerRef.current.abort();
+      probeControllerRef.current = null;
+    }
   }, []);
 
-  const register = useCallback(async (payload) => {
-    const data = await registerUser(payload);
-    setUser(data.user);
-    return data.user;
-  }, []);
+  const login = useCallback(
+    async (credentials) => {
+      invalidateMountProbe();
+      const data = await loginUser(credentials);
+      setUser(data.user);
+      setLoading(false);
+      return data.user;
+    },
+    [invalidateMountProbe]
+  );
+
+  const register = useCallback(
+    async (payload) => {
+      invalidateMountProbe();
+      const data = await registerUser(payload);
+      setUser(data.user);
+      setLoading(false);
+      return data.user;
+    },
+    [invalidateMountProbe]
+  );
 
   const logout = useCallback(async () => {
+    invalidateMountProbe();
     await logoutUser();
     setUser(null);
-  }, []);
+    setLoading(false);
+  }, [invalidateMountProbe]);
 
   const value = useMemo(
     () => ({
