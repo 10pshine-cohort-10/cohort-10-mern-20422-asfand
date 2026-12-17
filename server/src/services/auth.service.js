@@ -16,6 +16,10 @@ const generateToken = (userId) => {
 const register = async ({ name, email, password }) => {
   const normalizedEmail = email.trim().toLowerCase();
 
+  if (Buffer.byteLength(password, 'utf8') > 72) {
+    throw new AppError('Password must be at most 72 bytes', 400);
+  }
+
   // check if user already exists
   const existing = await User.findOne({ email: normalizedEmail });
   if (existing) {
@@ -24,11 +28,19 @@ const register = async ({ name, email, password }) => {
 
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
-  const user = await User.create({
-    name,
-    email: normalizedEmail,
-    password: hashedPassword,
-  });
+  let user;
+  try {
+    user = await User.create({
+      name,
+      email: normalizedEmail,
+      password: hashedPassword,
+    });
+  } catch (err) {
+    if (err?.code === 11000) {
+      throw new AppError('Email already in use', 409);
+    }
+    throw err;
+  }
 
   logger.info({ userId: user._id }, 'New user registered');
 
