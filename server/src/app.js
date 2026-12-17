@@ -1,10 +1,12 @@
 const express = require('express');
 const cors = require('cors');
+const cookieParser = require('cookie-parser');
 const pinoHttp = require('pino-http');
 const config = require('./config');
 const logger = require('./config/logger');
 const connectDB = require('./config/db');
 const healthRoutes = require('./routes/health.routes');
+const authRoutes = require('./routes/auth.routes');
 const { notFound, globalErrorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -44,9 +46,11 @@ app.use(
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+app.use(cookieParser());
 
 // routes
 app.use('/api', healthRoutes);
+app.use('/api', authRoutes);
 
 // error handling — order matters: 404 first, then the global handler
 app.use(notFound);
