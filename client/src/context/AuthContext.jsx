@@ -60,42 +60,48 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const invalidateMountProbe = useCallback(() => {
+  const beginAuthTransition = useCallback(() => {
     authEpochRef.current += 1;
     if (probeControllerRef.current) {
       probeControllerRef.current.abort();
       probeControllerRef.current = null;
     }
+    return authEpochRef.current;
   }, []);
 
-  const login = useCallback(
-    async (credentials) => {
-      invalidateMountProbe();
-      const data = await loginUser(credentials);
-      setUser(data.user);
-      setLoading(false);
-      return data.user;
+  const runAuthMutation = useCallback(
+    async (requestFn, getNextUser) => {
+      const actionEpoch = beginAuthTransition();
+      try {
+        const data = await requestFn();
+        const nextUser = getNextUser(data);
+        if (actionEpoch === authEpochRef.current) {
+          setUser(nextUser);
+        }
+        return nextUser;
+      } finally {
+        if (actionEpoch === authEpochRef.current) {
+          setLoading(false);
+        }
+      }
     },
-    [invalidateMountProbe]
+    [beginAuthTransition]
+  );
+
+  const login = useCallback(
+    (credentials) => runAuthMutation(() => loginUser(credentials), (data) => data.user),
+    [runAuthMutation]
   );
 
   const register = useCallback(
-    async (payload) => {
-      invalidateMountProbe();
-      const data = await registerUser(payload);
-      setUser(data.user);
-      setLoading(false);
-      return data.user;
-    },
-    [invalidateMountProbe]
+    (payload) => runAuthMutation(() => registerUser(payload), (data) => data.user),
+    [runAuthMutation]
   );
 
-  const logout = useCallback(async () => {
-    invalidateMountProbe();
-    await logoutUser();
-    setUser(null);
-    setLoading(false);
-  }, [invalidateMountProbe]);
+  const logout = useCallback(
+    () => runAuthMutation(() => logoutUser(), () => null),
+    [runAuthMutation]
+  );
 
   const value = useMemo(
     () => ({
